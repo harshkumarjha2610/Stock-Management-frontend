@@ -202,6 +202,8 @@ export default function StaffManagementPage() {
     password: ""
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [showViewPassword, setShowViewPassword] = useState(false);
+  const [passwordVisibleIds, setPasswordVisibleIds] = useState<Set<string>>(new Set());
 
   const [showMarkModal, setShowMarkModal] = useState(false);
   const [markForm, setMarkForm] = useState({
@@ -264,7 +266,8 @@ export default function StaffManagementPage() {
           photoUrl: s.photo_url || "",
           joiningDate: s.joining_date?.split('T')[0],
           salary: parseFloat(s.base_salary),
-          status: s.status
+          status: s.status,
+          password: s.plain_password || ""
         })));
 
         setAttendance(attRes.data.map((a: any) => ({
@@ -721,14 +724,14 @@ export default function StaffManagementPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-background">
-                    {["Staff ID", "Name", "Phone", "Address", "Joining Date", "Salary", "Status", "Actions"].map((h) => (
+                    {["Staff ID", "Name", "Phone", "Address", "Joining Date", "Salary", "Status", "Password", "Actions"].map((h) => (
                       <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wide whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {filteredStaff.length === 0 ? (
-                    <tr><td colSpan={8} className="py-16 text-center text-sm text-text-secondary">No staff found</td></tr>
+                    <tr><td colSpan={9} className="py-16 text-center text-sm text-text-secondary">No staff found</td></tr>
                   ) : filteredStaff.map((s) => (
                     <tr key={s.id} className="border-b border-slate-50 hover:bg-background transition-colors">
                       <td className="px-4 py-3.5 font-mono text-xs text-text-secondary">{s.id}</td>
@@ -756,6 +759,32 @@ export default function StaffManagementPage() {
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${s.status === "Active" ? "bg-mint-light text-success" : "bg-background text-text-secondary"}`}>
                           {s.status}
                         </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {s.password ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-mono text-text-primary">
+                              {(passwordVisibleIds as Set<string>).has(s.id) ? s.password : "••••••••"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPasswordVisibleIds((prev: Set<string>) => {
+                                  const next = new Set(prev);
+                                  if (next.has(s.id)) next.delete(s.id);
+                                  else next.add(s.id);
+                                  return next;
+                                });
+                              }}
+                              className="text-text-secondary hover:text-text-primary transition-colors p-0.5"
+                              title={(passwordVisibleIds as Set<string>).has(s.id) ? "Hide password" : "Show password"}
+                            >
+                              {(passwordVisibleIds as Set<string>).has(s.id) ? <EyeOff size={13} /> : <Eye size={13} />}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-text-secondary">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
                         <div className="flex flex-wrap items-center gap-3">
@@ -1330,7 +1359,7 @@ export default function StaffManagementPage() {
 
       {/* ── View Staff Modal ── */}
       {viewStaff && (
-        <Modal title={viewStaff.name} sub={`${viewStaff.id} · ${viewStaff.phone}`} onClose={() => setViewStaff(null)} maxW="max-w-lg">
+        <Modal title={viewStaff.name} sub={`${viewStaff.id} · ${viewStaff.phone}`} onClose={() => { setViewStaff(null); setShowViewPassword(false); }} maxW="max-w-lg">
           <div className="px-6 py-5 space-y-4">
             <div className="flex flex-col sm:flex-row gap-6">
               {viewStaff.photoUrl && (
@@ -1355,6 +1384,27 @@ export default function StaffManagementPage() {
                     <span className="text-sm font-semibold text-text-primary">{r.value}</span>
                   </div>
                 ))}
+                {/* Password field with show/hide toggle */}
+                <div className="flex flex-col gap-0.5 col-span-2">
+                  <span className="text-xs text-text-secondary font-medium">Current Password</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-text-primary font-mono">
+                      {viewStaff.password
+                        ? (showViewPassword ? viewStaff.password : "••••••••")
+                        : "—"}
+                    </span>
+                    {viewStaff.password && (
+                      <button
+                        type="button"
+                        onClick={() => setShowViewPassword(!showViewPassword)}
+                        className="text-text-secondary hover:text-text-primary p-0.5 transition-colors"
+                        title={showViewPassword ? "Hide password" : "Show password"}
+                      >
+                        {showViewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1400,7 +1450,7 @@ export default function StaffManagementPage() {
             </div>
           </div>
           <div className="px-6 py-4 border-t border-border">
-            <button onClick={() => setViewStaff(null)} className="w-full h-10 rounded-lg border border-border text-sm font-medium text-text-primary hover:bg-background transition-colors">
+            <button onClick={() => { setViewStaff(null); setShowViewPassword(false); }} className="w-full h-10 rounded-lg border border-border text-sm font-medium text-text-primary hover:bg-background transition-colors">
               Close
             </button>
           </div>
